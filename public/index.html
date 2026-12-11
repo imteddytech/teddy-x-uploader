@@ -1461,8 +1461,8 @@ async function uploadFiles(files) {
           }
         });
         xhr.addEventListener('load', () => {
-          if (xhr.status === 200) { renderResult(JSON.parse(xhr.responseText)); res(); }
-          else { showToast((JSON.parse(xhr.responseText)).error || 'Upload failed', true); rej(); }
+          if (xhr.status === 200) { renderResult(JSON.parse(xhr.responseText), file); res(); }
+          else { let message = 'Upload failed'; try { message = JSON.parse(xhr.responseText).error || message; } catch (_) {} showToast(message, true); rej(); }
         });
         xhr.addEventListener('error', () => { showToast('Network error', true); rej(); });
         xhr.open('POST', '/api/upload');
@@ -1477,17 +1477,20 @@ async function uploadFiles(files) {
   loadRecent();
 }
 
-function renderResult(data) {
+function renderResult(data, sourceFile) {
   deleteKeys[data.id] = data.deleteKey;
+  // Use the browser's local file for an instant preview. This also works on
+  // Vercel, where temporary server files may not be available to later requests.
+  const previewUrl = sourceFile ? URL.createObjectURL(sourceFile) : data.url;
   const card = document.createElement('div');
   card.className = 'result-card';
   card.id = `rc-${data.id}`;
   card.style.display = 'block';
 
   const preview = data.type === 'image'
-    ? `<div class="rc-preview"><img src="${data.url}" alt="preview"/></div>`
+    ? `<div class="rc-preview"><img src="${previewUrl}" alt="${escapeHtml(data.originalName || 'Uploaded image')}" onerror="this.parentElement.innerHTML='Preview unavailable'"/></div>`
     : data.type === 'video'
-    ? `<div class="rc-preview"><video src="${data.url}" controls muted playsinline></video></div>`
+    ? `<div class="rc-preview"><video src="${previewUrl}" controls muted playsinline preload="metadata"></video></div>`
     : '';
 
   card.innerHTML = `
@@ -1518,6 +1521,10 @@ function renderResult(data) {
   showToast('FILE UPLOADED — URL READY');
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+}
+
 function renderGrid(files) {
   const g = document.getElementById('file-grid');
   if (!files || !files.length) {
@@ -1526,7 +1533,8 @@ function renderGrid(files) {
   }
   g.innerHTML = files.map(f => {
     const isImg = f.type === 'image', isVid = f.type === 'video';
-    const media = isImg ? `<img src="${f.url}" loading="lazy" alt=""/>` : isVid ? `<video src="${f.url}" muted playsinline></video>` : `<div class="fi-icon">📄</div>`;
+    const safeUrl = escapeHtml(f.url);
+    const media = isImg ? `<img src="${safeUrl}" loading="lazy" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'fi-icon',textContent:'🖼️'}))"/>` : isVid ? `<video src="${safeUrl}" muted playsinline preload="metadata"></video>` : `<div class="fi-icon">📄</div>`;
     return `<div class="fi" onclick="window.open('${f.url}','_blank')">${media}<span class="fi-type ${f.type}">${f.type.toUpperCase()}</span><div class="fi-overlay"><div class="fi-name">${f.originalName}</div><div class="fi-size">${fmtSize(f.size)}</div></div></div>`;
   }).join('');
 }
