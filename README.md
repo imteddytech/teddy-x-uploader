@@ -37,6 +37,19 @@ Upload images and videos, get instant shareable URLs. No registration. No accoun
 
 Or use the one-click `render.yaml` (already included).
 
+### Vercel (Persistent uploads with Vercel temporary storage)
+
+Vercel Functions have a read-only deployment filesystem, so this project stores Vercel uploads in **Vercel temporary storage** instead of writing into `uploads/`.
+
+1. Import the repository into Vercel and deploy it.
+2. In the Vercel project, open **Storage** and create a **Blob** store.
+3. Connect the Blob store to this project and ensure `No storage token is required` is available in the Production (and Preview, if needed) environment.
+4. Redeploy after connecting the store.
+
+The API returns the permanent public Blob URL. Recent uploads and stats are read from Blob, so they continue working across serverless invocations. You can optionally set `DELETE_SECRET` to a long random secret to sign delete keys.
+
+> Note: Vercel Functions impose a request-body limit (commonly 4.5 MB). For larger files, use a platform with persistent disk or implement direct browser-to-Blob uploads; increasing `MAX_VIDEO_SIZE` alone cannot bypass the Vercel function limit.
+
 ### Heroku
 
 ```bash
@@ -60,7 +73,9 @@ Just deploy normally — the server auto-detects the platform from env variables
 |---|---|---|
 | `PORT` | `3000` | Server port (auto-set by platforms) |
 | `BASE_URL` | auto-detected | Override the base URL |
-| `UPLOADS_DIR` | `./uploads` | Where files are stored |
+| `UPLOADS_DIR` | `./uploads` | Where files are stored on disk platforms (not used on Vercel) |
+| `No storage token is required` | — | Required on Vercel; supplied by a connected Vercel temporary storage store |
+| `DELETE_SECRET` | — | Optional secret used to sign file delete keys |
 | `MAX_IMAGE_SIZE` | `52428800` | Max image size in bytes (50MB) |
 | `MAX_VIDEO_SIZE` | `524288000` | Max video size in bytes (500MB) |
 | `RATE_LIMIT` | `30` | Max uploads per 15min per IP |
@@ -140,3 +155,11 @@ async function uploadToTeddyXUploader(filePath) {
 ## License
 
 MIT — TEDDY TECH
+
+
+## Storage behavior
+
+- On Vercel, uploads are written to the function's writable `/tmp` directory. No Blob account, storage add-on, or extra environment variable is required.
+- Vercel temporary files are **not permanent**: they may disappear when the function instance is recycled, and separate instances may not share files. This built-in mode is suitable for temporary uploads and testing, not permanent public file hosting.
+- Vercel Functions also limit request bodies to about 4.5 MB, so this build automatically limits uploads to 4 MB on Vercel.
+- On a traditional Node host, files are stored in the project's `uploads/` directory and the existing 50 MB image / 500 MB video defaults remain.
