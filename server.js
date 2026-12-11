@@ -14,6 +14,9 @@ const { Pool } = require('pg');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// MAIN WEBSITE URL: used when generating shareable upload links.
+const MAIN_URL = 'https://files.teddytech.store';
+
 // DATABASE CONNECTION: set DATABASE_URL to a PostgreSQL URL or a MongoDB URL.
 // MongoDB can also use MONGODB_URI. Environment variables take priority.
 const DATABASE_URL = ''; // postgres://... OR mongodb+srv://...
@@ -82,6 +85,7 @@ async function getStores() {
 
 function detectBaseURL(req) {
   if (process.env.BASE_URL) return process.env.BASE_URL.replace(/\/$/, '');
+  if (MAIN_URL) return MAIN_URL.replace(/\/$/, '');
   if (process.env.HEROKU_APP_NAME) return `https://${process.env.HEROKU_APP_NAME}.herokuapp.com`;
   if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '');
   if (process.env.RENDER_SERVICE_NAME) return `https://${process.env.RENDER_SERVICE_NAME}.onrender.com`;

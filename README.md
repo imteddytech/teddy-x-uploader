@@ -22,7 +22,7 @@ Upload files and get shareable URLs. Files and upload records are stored in **Mo
 | `MONGODB_URI` | No | Alternative MongoDB connection variable if `DATABASE_URL` is not set. |
 | `DATABASE_NAME` / `MONGODB_DB` | No | Optional MongoDB database name. Ignored for PostgreSQL. |
 | `DELETE_SECRET` | Recommended | Long random secret used to sign delete keys |
-| `BASE_URL` | No | Public website URL; otherwise detected automatically |
+| `BASE_URL` | No | Overrides the default main URL (`https://files.teddytech.store`) used for generated upload links |
 | `MAX_IMAGE_SIZE` | No | Image limit in bytes; defaults to 50 MB on regular Node hosts and 4 MB on Vercel |
 | `MAX_VIDEO_SIZE` | No | Video limit in bytes; defaults to 500 MB on regular Node hosts and 4 MB on Vercel |
 | `RATE_LIMIT` | No | Upload limit per IP per 15 minutes; defaults to 30 |
